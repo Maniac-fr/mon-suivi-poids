@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <h2>Ma progression</h2>
 <div class="metrics">
 <div class="metric"><small>Poids actuel</small><strong id="currentWeight">80,0 kg</strong></div>
-<div class="metric"><small>Objectif</small><strong>78 kg</strong></div>
+<div class="metric"><small>Objectif</small><strong id="goalDisplay">78 kg</strong></div>
 <div class="metric"><small>À perdre</small><strong id="remaining">2,0 kg</strong></div>
 <div class="metric"><small>IMC actuel</small><strong id="bmi">26,7</strong></div>
 </div>
@@ -111,6 +111,7 @@ function bmi(w){const h=Number(state.settings.height)/100;return h>0?w/(h*h):0}
 function render(){
  const ms=sorted(),last=ms.at(-1),first=ms[0],goal=Number(state.settings.goal),base=Number(state.settings.baseline);
  $('currentWeight').textContent=last?fmt(last.weight)+' kg':'—';
+ $('goalDisplay').textContent=fmt(goal)+' kg';
  $('remaining').textContent=last?fmt(Math.max(0,last.weight-goal))+' kg':'—';
  $('bmi').textContent=last?fmt(bmi(last.weight)):'—';
  const pct=base===goal?100:Math.max(0,Math.min(100,(base-last.weight)/(base-goal)*100));
