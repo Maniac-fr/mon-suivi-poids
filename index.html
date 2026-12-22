@@ -59,6 +59,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <div class="metric"><small>À perdre</small><strong id="remaining">2,0 kg</strong></div>
 <div class="metric"><small>IMC actuel</small><strong id="bmi">26,7</strong></div>
 </div>
+<div class="row" style="align-items:end;margin-top:12px"><div><label for="dashboardBaseline">Modifier le poids de départ (kg)</label><input id="dashboardBaseline" type="number" min="30" max="300" step="0.1" value="80"></div><div><button class="primary" id="saveDashboardBaseline" type="button">Mettre à jour</button></div></div>
 <div class="progress"><span id="progressBar"></span></div>
 <p class="muted" id="progressText">Point de départ : 80 kg · Objectif : 78 kg</p>
 </div>
@@ -113,7 +114,7 @@ function render(){
  const ms=sorted(),last=ms.at(-1),first=ms[0],goal=Number(state.settings.goal),base=Number(state.settings.baseline);
  $('currentWeight').textContent=last?fmt(last.weight)+' kg':'—';
  $('goalDisplay').textContent=fmt(goal)+' kg';
- $('startWeightDisplay').textContent=fmt(base)+' kg';
+ $('startWeightDisplay').textContent=fmt(base)+' kg';$('dashboardBaseline').value=state.settings.baseline;
  $('remaining').textContent=last?fmt(Math.max(0,last.weight-goal))+' kg':'—';
  $('bmi').textContent=last?fmt(bmi(last.weight)):'—';
  const pct=base===goal?100:Math.max(0,Math.min(100,(base-last.weight)/(base-goal)*100));
@@ -144,6 +145,13 @@ function download(name,content,type){const a=document.createElement('a'),u=URL.c
 $('weightDate').value=today();$('foodDate').value=today();
 $('saveMeasurement').onclick=()=>{const date=$('weightDate').value,w=Number($('weight').value),waist=$('waist').value?Number($('waist').value):null;if(!date||!w||w<30||w>300){alert('Saisis une date et un poids valide.');return}state.measurements=state.measurements.filter(x=>x.date!==date);state.measurements.push({date,weight:w,waist,note:$('note').value});$('weight').value='';$('waist').value='';$('note').value='';persist();alert('Mesure enregistrée.');};
 $('saveFood').onclick=()=>{const name=$('foodName').value.trim(),cal=Number($('foodCalories').value);if(!name||!$('foodDate').value||!Number.isFinite(cal)||cal<0){alert('Renseigne un aliment, une date et des calories valides.');return}state.foods.push({date:$('foodDate').value,name,calories:cal,meal:$('foodMeal').value});$('foodName').value='';$('foodCalories').value='';persist()};
+$('saveDashboardBaseline').onclick=()=>{
+ const b=Number($('dashboardBaseline').value);
+ if(!Number.isFinite(b)||b<30||b>300){alert('Saisis un poids de départ compris entre 30 et 300 kg.');return}
+ state.settings.baseline=b;
+ persist();
+ alert('Poids de départ mis à jour. La progression a été recalculée.');
+};
 $('saveSettings').onclick=()=>{
  const h=Number($('height').value),g=Number($('goal').value),b=Number($('baseline').value);
  if(h<100||h>230||g<30||g>300||b<30||b>300){alert('Vérifie les paramètres.');return}

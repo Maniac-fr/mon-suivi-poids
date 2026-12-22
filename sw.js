@@ -1,4 +1,4 @@
-const CACHE="suivi-poids-v4";
+const CACHE="suivi-poids-v5";
 const APP_FILES=["./","./index.html","./manifest.json"];
 self.addEventListener("install",event=>{
   self.skipWaiting();
