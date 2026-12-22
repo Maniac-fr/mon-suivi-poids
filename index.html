@@ -54,6 +54,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
 <h2>Ma progression</h2>
 <div class="metrics">
 <div class="metric"><small>Poids actuel</small><strong id="currentWeight">80,0 kg</strong></div>
+<div class="metric"><small>Poids de départ</small><strong id="startWeightDisplay">80,0 kg</strong></div>
 <div class="metric"><small>Objectif</small><strong id="goalDisplay">78 kg</strong></div>
 <div class="metric"><small>À perdre</small><strong id="remaining">2,0 kg</strong></div>
 <div class="metric"><small>IMC actuel</small><strong id="bmi">26,7</strong></div>
@@ -112,10 +113,11 @@ function render(){
  const ms=sorted(),last=ms.at(-1),first=ms[0],goal=Number(state.settings.goal),base=Number(state.settings.baseline);
  $('currentWeight').textContent=last?fmt(last.weight)+' kg':'—';
  $('goalDisplay').textContent=fmt(goal)+' kg';
+ $('startWeightDisplay').textContent=fmt(base)+' kg';
  $('remaining').textContent=last?fmt(Math.max(0,last.weight-goal))+' kg':'—';
  $('bmi').textContent=last?fmt(bmi(last.weight)):'—';
  const pct=base===goal?100:Math.max(0,Math.min(100,(base-last.weight)/(base-goal)*100));
- $('progressBar').style.width=pct+'%';$('progressText').textContent=`${fmt(pct,0)} % du chemin entre ${fmt(base)} et ${fmt(goal)} kg · ${last?last.date:''}`;
+ $('progressBar').style.width=pct+'%';$('progressText').textContent=`Départ : ${fmt(base)} kg · Objectif : ${fmt(goal)} kg · ${fmt(pct,0)} % du chemin parcouru${last?' · Dernière mesure : '+last.date:''}`;
  const withWaist=ms.filter(x=>x.waist);$('waistNow').textContent=withWaist.length?fmt(withWaist.at(-1).waist)+' cm':'—';
  $('waistChange').textContent=withWaist.length>1?((withWaist.at(-1).waist-withWaist[0].waist)>0?'+':'')+fmt(withWaist.at(-1).waist-withWaist[0].waist)+' cm':'—';
  draw('weightChart',ms.map(x=>({date:x.date,value:x.weight})), 'kg');
