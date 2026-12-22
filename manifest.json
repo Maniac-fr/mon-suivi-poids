@@ -1,0 +1,10 @@
+{
+  "name": "Mon suivi poids",
+  "short_name": "Suivi poids",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#176b55",
+  "lang": "fr",
+  "description": "Suivi personnel du poids, du tour de taille et de l'alimentation."
+}

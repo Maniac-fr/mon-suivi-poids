@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mon suivi poids">
+<link rel="manifest" href="manifest.json">
+<title>Mon suivi poids</title>
+<style>
+:root{--green:#176b55;--bg:#f4f7f5;--card:#fff;--ink:#17231f;--muted:#66756f;--line:#e1e9e4;--red:#b54747}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d9eee6;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+nav{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}
+nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:20px;padding:10px 14px;font-weight:650}
+nav button.active{background:var(--green);color:white;border-color:var(--green)}
+section{display:none}section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:16px;margin:0 0 13px;box-shadow:0 2px 8px #183d2b08}
+h2{font-size:17px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#f1f7f3;border-radius:13px;padding:13px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:5px}
+.progress{height:9px;background:#e4ece7;border-radius:20px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:#26936e;width:0}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d5dfd9;border-radius:11px;background:white;font:inherit;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.primary,.action{border:0;background:var(--green);color:white;border-radius:11px;padding:12px 15px;font-weight:700;cursor:pointer}
+button.secondary{border:1px solid var(--line);background:white;color:var(--ink);border-radius:11px;padding:11px 13px;font-weight:650}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+canvas{width:100%;height:220px;display:block}
+.entry{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.entry:last-child{border:0}.entry strong{display:block}.entry small{color:var(--muted)}
+.pill{font-size:11px;background:#e8f3ed;color:var(--green);padding:4px 8px;border-radius:20px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px}
+@media(min-width:600px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>Mon suivi poids</h1><p>Un suivi simple, régulier et enregistré sur cet iPhone.</p></header>
+<main>
+<nav>
+<button class="active" data-tab="dashboard">Tableau de bord</button>
+<button data-tab="saisie">Ajouter</button>
+<button data-tab="historique">Historique</button>
+<button data-tab="alimentation">Alimentation</button>
+<button data-tab="exports">Exports & réglages</button>
+</nav>
+<section id="dashboard" class="active">
+<div class="card">
+<h2>Ma progression</h2>
+<div class="metrics">
+<div class="metric"><small>Poids actuel</small><strong id="currentWeight">80,0 kg</strong></div>
+<div class="metric"><small>Objectif</small><strong>78 kg</strong></div>
+<div class="metric"><small>À perdre</small><strong id="remaining">2,0 kg</strong></div>
+<div class="metric"><small>IMC actuel</small><strong id="bmi">26,7</strong></div>
+</div>
+<div class="progress"><span id="progressBar"></span></div>
+<p class="muted" id="progressText">Point de départ : 80 kg · Objectif : 78 kg</p>
+</div>
+<div class="card"><h2>Évolution du poids</h2><canvas id="weightChart" width="700" height="260" aria-label="Graphique du poids"></canvas><p class="muted">Les points sont reliés dans l'ordre des dates enregistrées.</p></div>
+<div class="card"><h2>Tour de taille</h2><div class="metrics"><div class="metric"><small>Dernière mesure</small><strong id="waistNow">108 cm</strong></div><div class="metric"><small>Variation</small><strong id="waistChange">—</strong></div></div><canvas id="waistChart" width="700" height="220"></canvas></div>
+<div class="card"><h2>Dernières entrées</h2><div id="recent" class="muted">Aucune entrée pour le moment.</div></div>
+</section>
+<section id="saisie">
+<div class="card"><h2>Nouvelle pesée</h2>
+<label for="weightDate">Date</label><input id="weightDate" type="date">
+<div class="row"><div><label for="weight">Poids (kg)</label><input id="weight" type="number" min="30" max="300" step="0.1" placeholder="80,0"></div><div><label for="waist">Tour de taille (cm)</label><input id="waist" type="number" min="40" max="250" step="0.5" placeholder="108"></div></div>
+<label for="note">Note (facultatif)</label><textarea id="note" rows="2" placeholder="Sommeil, activité, ressenti…"></textarea>
+<div class="actions"><button class="primary" id="saveMeasurement">Enregistrer la mesure</button></div><p class="muted">Les mesures initiales préremplies sont des repères historiques communiqués précédemment. Modifie-les si nécessaire.</p>
+</div>
+</section>
+<section id="historique"><div class="card"><h2>Historique des mesures</h2><div id="measurementsTable" class="muted">Aucune mesure enregistrée.</div></div></section>
+<section id="alimentation">
+<div class="card"><h2>Journal alimentaire</h2>
+<label for="foodDate">Date</label><input id="foodDate" type="date">
+<label for="foodName">Aliment / repas</label><input id="foodName" placeholder="Ex. déjeuner : poulet, riz, légumes">
+<div class="row"><div><label for="foodCalories">Calories (kcal)</label><input id="foodCalories" type="number" min="0" max="10000" step="1" placeholder="Ex. 550"></div><div><label for="foodMeal">Repas</label><select id="foodMeal"><option>Petit-déjeuner</option><option>Déjeuner</option><option>Collation</option><option>Dîner</option><option>Autre</option></select></div></div>
+<div class="actions"><button class="primary" id="saveFood">Ajouter au journal</button></div>
+</div>
+<div class="card"><h2>Total de la journée</h2><div class="metric"><small>Calories enregistrées aujourd'hui</small><strong id="todayCalories">0 kcal</strong></div><div id="foodList" class="muted" style="margin-top:10px">Aucun aliment enregistré.</div></div>
+<p class="muted">Le journal additionne les calories que tu saisis. Il ne fixe pas de quota calorique médical ou personnalisé.</p>
+</section>
+<section id="exports">
+<div class="card"><h2>Exporter mes données</h2><p class="muted">Le fichier CSV s'ouvre dans Excel, Numbers ou Google Sheets. Le PDF est créé via la fonction Imprimer de l'iPhone ou du navigateur.</p>
+<div class="actions"><button class="primary" id="exportCsv">Exporter Excel (CSV)</button><button class="secondary" id="exportPdf">Exporter en PDF</button><button class="secondary" id="backup">Sauvegarde complète (JSON)</button></div>
+</div>
+<div class="card"><h2>Mes paramètres</h2>
+<div class="row"><div><label for="height">Taille (cm)</label><input id="height" type="number" value="173"></div><div><label for="goal">Objectif (kg)</label><input id="goal" type="number" value="78" step="0.1"></div></div>
+<label for="baseline">Poids de départ (kg)</label><input id="baseline" type="number" value="80" step="0.1">
+<div class="actions"><button class="primary" id="saveSettings">Enregistrer les paramètres</button></div>
+<p class="muted">Données de départ connues : taille 1,73 m ; poids 80 kg (dernière indication) ; tour de taille 108 cm (dernière mesure communiquée). L'IMC est un indicateur de dépistage, pas un diagnostic.</p>
+</div>
+<div class="card"><h2>Confidentialité</h2><p class="muted">Les données restent dans le stockage local du navigateur sur cet appareil. Effacer les données du site ou changer de navigateur peut les supprimer. Pense à exporter régulièrement une sauvegarde.</p><button class="secondary" id="clearData">Effacer toutes mes données</button></div>
+</section>
+<footer>Mon suivi poids · Application personnelle · Données stockées localement</footer>
+</main>
+<script>
+const KEY='monSuiviPoids_v1';
+const today=()=>new Date().toISOString().slice(0,10);
+let state={measurements:[{date:'2026-12-21',weight:80,waist:108,note:'Repère initial prérempli'}],foods:[],settings:{height:173,goal:78,baseline:80}};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&saved.measurements&&saved.settings)state=saved}catch(e){}
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function sorted(){return [...state.measurements].sort((a,b)=>a.date.localeCompare(b.date))}
+function fmt(n,d=1){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function bmi(w){const h=Number(state.settings.height)/100;return h>0?w/(h*h):0}
+function render(){
+ const ms=sorted(),last=ms.at(-1),first=ms[0],goal=Number(state.settings.goal),base=Number(state.settings.baseline);
+ $('currentWeight').textContent=last?fmt(last.weight)+' kg':'—';
+ $('remaining').textContent=last?fmt(Math.max(0,last.weight-goal))+' kg':'—';
+ $('bmi').textContent=last?fmt(bmi(last.weight)):'—';
+ const pct=base===goal?100:Math.max(0,Math.min(100,(base-last.weight)/(base-goal)*100));
+ $('progressBar').style.width=pct+'%';$('progressText').textContent=`${fmt(pct,0)} % du chemin entre ${fmt(base)} et ${fmt(goal)} kg · ${last?last.date:''}`;
+ const withWaist=ms.filter(x=>x.waist);$('waistNow').textContent=withWaist.length?fmt(withWaist.at(-1).waist)+' cm':'—';
+ $('waistChange').textContent=withWaist.length>1?((withWaist.at(-1).waist-withWaist[0].waist)>0?'+':'')+fmt(withWaist.at(-1).waist-withWaist[0].waist)+' cm':'—';
+ draw('weightChart',ms.map(x=>({date:x.date,value:x.weight})), 'kg');
+ draw('waistChart',withWaist.map(x=>({date:x.date,value:x.waist})), 'cm');
+ $('recent').innerHTML=ms.slice(-3).reverse().map(x=>`<div class="entry"><div><strong>${fmt(x.weight)} kg ${x.waist?'· '+fmt(x.waist)+' cm':''}</strong><small>${x.date} ${esc(x.note||'')}</small></div></div>`).join('')||'Aucune entrée.';
+ $('measurementsTable').innerHTML=ms.length?`<table><thead><tr><th>Date</th><th>Poids</th><th>Taille</th><th>IMC</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${fmt(x.weight)} kg</td><td>${x.waist?fmt(x.waist)+' cm':'—'}</td><td>${fmt(bmi(x.weight))}</td><td><button class="secondary" onclick="deleteMeasurement('${x.date}')">Suppr.</button></td></tr>`).join('')}</tbody></table>`:'Aucune mesure enregistrée.';
+ const todays=state.foods.filter(x=>x.date===today());$('todayCalories').textContent=todays.reduce((s,x)=>s+x.calories,0).toLocaleString('fr-FR')+' kcal';
+ $('foodList').innerHTML=state.foods.slice().reverse().map((x,i)=>`<div class="entry"><div><strong>${esc(x.name)} · ${x.calories} kcal</strong><small>${x.date} · ${esc(x.meal)}</small></div><button class="secondary" onclick="deleteFood(${state.foods.length-1-i})">Suppr.</button></div>`).join('')||'Aucun aliment enregistré.';
+ $('height').value=state.settings.height;$('goal').value=state.settings.goal;$('baseline').value=state.settings.baseline;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function draw(id,arr,unit){
+ const c=$(id),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ if(!arr.length){ctx.fillStyle='#75827c';ctx.font='18px sans-serif';ctx.fillText('Ajoute des mesures pour afficher le graphique',20,120);return}
+ const vals=arr.map(x=>x.value),min=Math.min(...vals)-1,max=Math.max(...vals)+1,span=max-min||1;
+ ctx.strokeStyle='#e1e9e4';ctx.lineWidth=1;for(let i=0;i<5;i++){let y=20+i*(h-55)/4;ctx.beginPath();ctx.moveTo(48,y);ctx.lineTo(w-15,y);ctx.stroke()}
+ const X=i=>arr.length===1?w/2:48+i*(w-75)/(arr.length-1),Y=v=>20+(max-v)/span*(h-55);
+ ctx.strokeStyle='#176b55';ctx.lineWidth=4;ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.value)):ctx.moveTo(X(i),Y(p.value)));ctx.stroke();
+ arr.forEach((p,i)=>{ctx.fillStyle='#176b55';ctx.beginPath();ctx.arc(X(i),Y(p.value),5,0,Math.PI*2);ctx.fill()});
+ ctx.fillStyle='#53635c';ctx.font='14px sans-serif';ctx.fillText(fmt(max)+' '+unit,4,25);ctx.fillText(fmt(min)+' '+unit,4,h-25);
+ ctx.fillText(arr[0].date,48,h-5);if(arr.length>1)ctx.fillText(arr.at(-1).date,w-105,h-5);
+}
+function download(name,content,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$('weightDate').value=today();$('foodDate').value=today();
+$('saveMeasurement').onclick=()=>{const date=$('weightDate').value,w=Number($('weight').value),waist=$('waist').value?Number($('waist').value):null;if(!date||!w||w<30||w>300){alert('Saisis une date et un poids valide.');return}state.measurements=state.measurements.filter(x=>x.date!==date);state.measurements.push({date,weight:w,waist,note:$('note').value});$('weight').value='';$('waist').value='';$('note').value='';persist();alert('Mesure enregistrée.');};
+$('saveFood').onclick=()=>{const name=$('foodName').value.trim(),cal=Number($('foodCalories').value);if(!name||!$('foodDate').value||!Number.isFinite(cal)||cal<0){alert('Renseigne un aliment, une date et des calories valides.');return}state.foods.push({date:$('foodDate').value,name,calories:cal,meal:$('foodMeal').value});$('foodName').value='';$('foodCalories').value='';persist()};
+$('saveSettings').onclick=()=>{const h=Number($('height').value),g=Number($('goal').value),b=Number($('baseline').value);if(h<100||h>230||g<30||g>300||b<30||b>300){alert('Vérifie les paramètres.');return}state.settings={height:h,goal:g,baseline:b};persist();alert('Paramètres enregistrés.')};
+window.deleteMeasurement=date=>{if(confirm('Supprimer la mesure du '+date+' ?')){state.measurements=state.measurements.filter(x=>x.date!==date);persist()}};
+window.deleteFood=i=>{if(confirm('Supprimer cette entrée alimentaire ?')){state.foods.splice(i,1);persist()}};
+$('exportCsv').onclick=()=>{let rows=[['Type','Date','Poids kg','Tour taille cm','IMC','Repas/aliment','Calories kcal','Note']];sorted().forEach(x=>rows.push(['Mesure',x.date,x.weight,x.waist??'',bmi(x.weight).toFixed(1),'','','"'+(x.note||'').replace(/"/g,'""')+'"']));state.foods.forEach(x=>rows.push(['Alimentation',x.date,'','','',x.meal+' - '+x.name,x.calories,'']));download('suivi_poids.csv','\ufeff'+rows.map(r=>r.join(';')).join('\r\n'),'text/csv;charset=utf-8')};
+$('backup').onclick=()=>download('sauvegarde_suivi_poids.json',JSON.stringify(state,null,2),'application/json');
+$('exportPdf').onclick=()=>{const ms=sorted();const rows=ms.map(x=>`<tr><td>${x.date}</td><td>${fmt(x.weight)} kg</td><td>${x.waist?fmt(x.waist)+' cm':'—'}</td><td>${fmt(bmi(x.weight))}</td></tr>`).join('');const foods=state.foods.map(x=>`<tr><td>${x.date}</td><td>${esc(x.meal)}</td><td>${esc(x.name)}</td><td>${x.calories}</td></tr>`).join('');const win=window.open('','_blank');if(!win){alert('Autorise les fenêtres pop-up pour créer le PDF.');return}win.document.write(`<html><head><title>Suivi poids</title><style>body{font:14px Arial;padding:25px}table{width:100%;border-collapse:collapse;margin:15px 0}td,th{border:1px solid #ccc;padding:7px;text-align:left}h1{color:#176b55}</style></head><body><h1>Mon suivi poids</h1><p>Objectif : ${state.settings.goal} kg · Taille : ${state.settings.height} cm</p><h2>Mesures</h2><table><tr><th>Date</th><th>Poids</th><th>Tour de taille</th><th>IMC</th></tr>${rows}</table><h2>Journal alimentaire</h2><table><tr><th>Date</th><th>Repas</th><th>Aliment</th><th>Calories</th></tr>${foods}</table><p>Document généré depuis l'application Mon suivi poids.</p><script>window.onload=()=>window.print()<\/script></body></html>`);win.document.close()};
+$('clearData').onclick=()=>{if(confirm('Effacer définitivement toutes les mesures et entrées alimentaires de ce navigateur ?')){localStorage.removeItem(KEY);state={measurements:[],foods:[],settings:{height:173,goal:78,baseline:80}};persist()}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));});
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
